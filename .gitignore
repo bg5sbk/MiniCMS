@@ -1,24 +1,64 @@
 ```
-# Dependencies
-vendor/
-composer.lock
-
-# Logs
-*.log
-
-# Environment
+# Environment variables
 .env
 .env.local
 .env.*
 
-# Editor/IDE
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.swp
+
+# Editor/IDE files
 .vscode/
 .idea/
-*.swp
-*.swo
-*.tmp
 
-# OS
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+.venv.bak/
+pip-log.txt
+pip-selfcheck.json
+*.pot
+*.po
+MANIFEST
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.gitattributes
+.next
+.pytest_cache/
+.mypy_cache/
+.hypothesis/
+
+# PHP
+*.php~
+*.php.bak
+*.bak
+*.tmp
+*.log
+composer.lock
+vendor/
+.php_cs
+.php_cs.dist
+
+# Web
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 .DS_Store
 Thumbs.db
 
@@ -29,21 +69,13 @@ target/
 *.o
 *.obj
 *.out
-
-# Cache
-__pycache__/
-*.pyc
-.Python
-*.so
+*.exe
 *.dll
-*.dylib
+*.so
+*.a
+*.class
 
-# Testing
-.coverage
-coverage/
-htmlcov/
-
-# Compression
+# Compressed files
 *.zip
 *.gz
 *.tar
