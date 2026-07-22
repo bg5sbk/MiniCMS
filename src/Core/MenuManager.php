@@ -1,9 +1,10 @@
 <?php
 /**
- * MiniCMS 菜单管理类
+ * MiniCMS 菜单管理类（带缓存优化）
  * 
  * 负责生成和管理导航菜单
  * 支持多级嵌套菜单和自定义菜单位置
+ * 集成文件缓存提升性能
  * 
  * @package MiniCMS\Core
  * @version 2.0
@@ -16,13 +17,16 @@ class MenuManager
     private static $instance = null;
     private $menus = [];
     private $db = null;
+    private $cache = null;
     private $isDbAvailable = false;
+    private $cacheTtl = 3600; // 1 小时缓存
     
     /**
      * 私有构造函数，防止直接实例化
      */
     private function __construct()
     {
+        $this->cache = new Cache();
         $this->initializeDatabase();
         $this->loadMenus();
     }
@@ -63,9 +67,17 @@ class MenuManager
     
     /**
      * 加载所有菜单
+     * 优先从缓存加载，其次从数据库加载
      */
     private function loadMenus()
     {
+        // 尝试从缓存加载
+        $cachedMenus = $this->cache->get('menus_all');
+        if ($cachedMenus !== null) {
+            $this->menus = $cachedMenus;
+            return;
+        }
+        
         if (!$this->isDbAvailable) {
             $this->loadDefaultMenus();
             return;
@@ -96,6 +108,9 @@ class MenuManager
                     $menu['items'] = $this->buildMenuTree($allItems, $menu['id'], 0);
                 }
             }
+            
+            // 保存到缓存
+            $this->cache->set('menus_all', $this->menus, $this->cacheTtl);
         } catch (\PDOException $e) {
             $this->loadDefaultMenus();
         }

@@ -1,10 +1,22 @@
 <?php
 /**
- * MiniCMS 2.0 重构版
+ * MiniCMS 2.0 重构版（性能优化版）
  * 
  * @package MiniCMS
  * @version 2.0
  */
+
+// 开启输出缓冲，减少 HTTP 请求次数
+ob_start();
+
+// 定义常量
+if (!defined('THEME_NAME')) {
+    define('THEME_NAME', 'rynox');
+}
+
+if (!defined('DB_TYPE')) {
+    define('DB_TYPE', 'sqlite');
+}
 
 // 注册自动加载器
 require_once __DIR__ . '/src/Autoloader.php';
@@ -15,6 +27,8 @@ use MiniCMS\Core\Router;
 use MiniCMS\Core\TemplateTags;
 use MiniCMS\Core\PostManager;
 use MiniCMS\Core\PageManager;
+use MiniCMS\Core\Database;
+use MiniCMS\Core\Cache;
 
 // 初始化配置
 $config = Config::getInstance();
