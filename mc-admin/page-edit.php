@@ -17,7 +17,8 @@ if (isset($_POST['_IS_POST_BACK_'])) {
   $page_path        = $_POST['path'];
   $page_state       = $_POST['state'];
   $page_title       = trim($_POST['title']);
-  $page_content     = get_magic_quotes_gpc() ? stripslashes(trim($_POST['content'])) : trim($_POST['content']);;
+  // PHP 8.5: get_magic_quotes_gpc() 已移除，不再需要处理
+  $page_content     = trim($_POST['content']);
   $page_date        = date("Y-m-d");
   $page_time        = date("H:i:s");
   $page_can_comment = $_POST['can_comment'];
