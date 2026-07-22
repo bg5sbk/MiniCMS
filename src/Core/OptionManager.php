@@ -1,9 +1,10 @@
 <?php
 /**
- * MiniCMS 选项管理类
+ * MiniCMS 选项管理类（带缓存优化）
  * 
  * 负责读取和写入全局配置选项
  * 支持数据库存储（优先）和配置文件回退
+ * 集成文件缓存提升性能
  * 
  * @package MiniCMS\Core
  * @version 2.0
@@ -16,13 +17,16 @@ class OptionManager
     private static $instance = null;
     private $options = [];
     private $db = null;
+    private $cache = null;
     private $isDbAvailable = false;
+    private $cacheTtl = 3600; // 1 小时缓存
     
     /**
      * 私有构造函数，防止直接实例化
      */
     private function __construct()
     {
+        $this->cache = new Cache();
         $this->initializeDatabase();
         $this->loadOptions();
     }
@@ -66,16 +70,27 @@ class OptionManager
     
     /**
      * 加载所有选项
-     * 优先从数据库加载，如果数据库不可用则使用默认值
+     * 优先从缓存加载，其次从数据库加载，如果数据库不可用则使用默认值
      */
     private function loadOptions()
     {
+        // 尝试从缓存加载
+        $cachedOptions = $this->cache->get('options_all');
+        if ($cachedOptions !== null) {
+            $this->options = $cachedOptions;
+            $this->mergeLegacyConfig();
+            return;
+        }
+        
         if ($this->isDbAvailable) {
             try {
                 $stmt = $this->db->query("SELECT option_name, option_value FROM options");
                 while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
                     $this->options[$row['option_name']] = $row['option_value'];
                 }
+                
+                // 保存到缓存
+                $this->cache->set('options_all', $this->options, $this->cacheTtl);
             } catch (\PDOException $e) {
                 // 表不存在或其他错误，使用默认值
                 $this->loadDefaultOptions();
@@ -167,6 +182,9 @@ class OptionManager
     {
         $this->options[$name] = $value;
         
+        // 清除缓存（下次读取会重新加载）
+        $this->cache->delete('options_all');
+        
         if ($this->isDbAvailable) {
             try {
                 // 检查选项是否存在
@@ -176,7 +194,7 @@ class OptionManager
                 if ($stmt->fetch()) {
                     // 更新现有选项
                     $updateStmt = $this->db->prepare(
-                        "UPDATE options SET option_value = ?, updated_at = NOW() WHERE option_name = ?"
+                        "UPDATE options SET option_value = ?, updated_at = datetime('now') WHERE option_name = ?"
                     );
                     return $updateStmt->execute([$value, $name]);
                 } else {

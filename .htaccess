@@ -1,0 +1,164 @@
+# MiniCMS Apache 配置文件
+# 包含性能优化、安全设置和 URL 重写规则
+
+# ==========================================
+# 1. 启用压缩（Gzip）
+# ==========================================
+<IfModule mod_deflate.c>
+    # 压缩文本类型文件
+    AddOutputFilterByType DEFLATE text/html
+    AddOutputFilterByType DEFLATE text/plain
+    AddOutputFilterByType DEFLATE text/xml
+    AddOutputFilterByType DEFLATE text/css
+    AddOutputFilterByType DEFLATE text/javascript
+    AddOutputFilterByType DEFLATE application/javascript
+    AddOutputFilterByType DEFLATE application/json
+    AddOutputFilterByType DEFLATE application/xml
+    AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+# ==========================================
+# 2. 浏览器缓存控制
+# ==========================================
+<IfModule mod_expires.c>
+    ExpiresActive On
+    
+    # 默认缓存时间
+    ExpiresDefault "access plus 1 week"
+    
+    # HTML 文件不缓存或缓存很短时间
+    ExpiresByType text/html "access plus 0 seconds"
+    
+    # CSS 和 JavaScript 缓存 1 个月
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    ExpiresByType text/javascript "access plus 1 month"
+    
+    # 图片缓存 1 年
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/gif "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+    ExpiresByType image/x-icon "access plus 1 year"
+    
+    # 字体缓存 1 年
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType font/woff "access plus 1 year"
+    ExpiresByType font/ttf "access plus 1 year"
+    ExpiresByType font/otf "access plus 1 year"
+    
+    # 其他资源
+    ExpiresByType application/pdf "access plus 1 month"
+    ExpiresByType application/json "access plus 0 seconds"
+</IfModule>
+
+# ==========================================
+# 3. 缓存控制头（备用方案）
+# ==========================================
+<IfModule mod_headers.c>
+    # 为静态资源设置缓存头
+    <FilesMatch "\.(ico|jpg|jpeg|png|gif|webp|svg|woff|woff2|ttf|otf|eot)$">
+        Header set Cache-Control "max-age=31536000, public, immutable"
+    </FilesMatch>
+    
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "max-age=2592000, public"
+    </FilesMatch>
+    
+    <FilesMatch "\.(xml|json)$">
+        Header set Cache-Control "max-age=3600, public"
+    </FilesMatch>
+    
+    # HTML 文件不缓存
+    <FilesMatch "\.(html|php)$">
+        Header set Cache-Control "max-age=0, no-cache, no-store, must-revalidate"
+        Header set Pragma "no-cache"
+        Header set Expires 0
+    </FilesMatch>
+    
+    # 安全头
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+</IfModule>
+
+# ==========================================
+# 4. 禁用目录浏览
+# ==========================================
+Options -Indexes
+
+# ==========================================
+# 5. 保护敏感文件
+# ==========================================
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "(^#|^LICENSE|^README|\.sql|\.sqlite|\.db|\.ini|\.log|\.sh|\.bat)$">
+    Require all denied
+</FilesMatch>
+
+# 保护数据库文件
+<FilesMatch "database\.(sqlite|db)$">
+    Require all denied
+</FilesMatch>
+
+# 保护缓存文件
+<Directory "*cache*">
+    Require all denied
+</Directory>
+
+# ==========================================
+# 6. 自定义错误页面
+# ==========================================
+ErrorDocument 404 /index.php
+ErrorDocument 403 /index.php
+ErrorDocument 500 /index.php
+
+# ==========================================
+# 7. URL 重写（如果服务器支持）
+# ==========================================
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+    
+    # 重定向到 HTTPS（如果启用）
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+    
+    # 如果请求的文件不存在，重写到 index.php 或 bootstrap.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ bootstrap.php [QSA,L]
+</IfModule>
+
+# ==========================================
+# 8. PHP 配置调整（如果允许）
+# ==========================================
+<IfModule mod_php.c>
+    # 增加内存限制
+    php_value memory_limit 256M
+    
+    # 增加上传文件大小限制
+    php_value upload_max_filesize 64M
+    php_value post_max_size 64M
+    
+    # 隐藏 PHP 版本信息
+    php_flag expose_php Off
+    
+    # 禁用危险函数
+    php_value disable_functions "exec,passthru,shell_exec,system,proc_open,popen,curl_exec,curl_multi_exec,parse_ini_file,show_source"
+</IfModule>
+
+# ==========================================
+# 9. UTF-8 编码强制
+# ==========================================
+AddDefaultCharset UTF-8
+<IfModule mod_mime.c>
+    AddCharset UTF-8 .html
+    AddCharset UTF-8 .css
+    AddCharset UTF-8 .js
+    AddCharset UTF-8 .xml
+    AddCharset UTF-8 .json
+</IfModule>
